@@ -2,11 +2,11 @@
   "win11_floor": {
     "version": "26H2",
     "build": 26300,
-    "ubr": 9974
+    "ubr": 10253
   },
   "win11_policy": {
-    "default_target": "Monthly security B, or a later security OOB. The consumer in-place floor is 26H2 26300.9974 (KB5132061, 2026-11-10).",
-    "recognized_only": "Optional D previews are known builds. A PC already on one stays on a health check. They are selected only when MAGIC_WIN11_PREVIEW=1."
+    "default_target": "Newest monthly B or later OOB. The consumer in-place floor is 26H2 26300.10253 (KB5143899, 2026-12-11). December B 26300.10248 (KB5135566) and the December 10 security OOB 26300.10251 (KB5143579) are superseded by that revision.",
+    "recognized_only": "Optional D previews are known builds. They are selected only when MAGIC_WIN11_PREVIEW=1 and the preview revision is newer than the default target. The November 2026 D revisions are behind 26300.10253."
   },
   "win11_recognized": [
     {

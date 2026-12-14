@@ -10,11 +10,11 @@ Selection follows the version label, not the raw build number. `26H2` is newer t
 
 Microsoft documents **26H1** as a release for new devices, not an in-place feature update for existing PCs. The release-health text is parsed for that exclusion. A PC whose current build is already that branch (major `28000`) stays on it and only tracks that branch’s cumulative. It is not offered a “downgrade” ISO to 26H2.
 
-The floor shipped with this version is **26H2, build 26300, cumulative revision 9974** (the 2026-11-10 security update, KB5132061). The same KB is 26200.9974 on 25H2 and 26100.9974 on 24H2. Edition id **3813** stays first (older ids `3816`, `3321`, `3324` remain fallbacks). The previous floor was the 2026-10-26 out-of-band security update, 26300.9725 (KB5134133). A successful parse of a newer in-place security baseline replaces the floor and is cached in `state.json`. A failed or truncated page never lowers the target below the floor. A page that still names 26H2, but only an older cumulative than this floor, does not lower the target either. A cached cumulative on the same version that is older than the floor does not hide the floor. A newer cached cumulative still wins.
+The floor shipped with this version is **26H2, build 26300, cumulative revision 10253** (the 2026-12-11 non-security out-of-band update, KB5143899). The same KB is 26200.10253 on 25H2 and 26100.10253 on 24H2. Edition id **3813** stays first (older ids `3816`, `3321`, `3324` remain fallbacks). The previous floor was the 2026-11-10 security update, 26300.9974 (KB5132061). A successful parse of a newer in-place B or OOB revision replaces the floor and is cached in `state.json`. A failed or truncated page never lowers the target below the floor. A page that still names 26H2, but only an older cumulative than this floor, does not lower the target either. A cached cumulative on the same version that is older than the floor does not hide the floor. A newer cached cumulative still wins.
 
-23H2 (build 22631) is **end of updates for every edition**. Its last published build is 22631.7714 (2026-11-13, KB5136483, a non-security out-of-band update on top of the 2026-11-10 security update 22631.7711, KB5131087). A PC on 23H2 is planned for an in-place upgrade to this 26H2 floor, not for another 23H2 cumulative. 24H2 Home and Pro are already end of updates; Enterprise and Education on 24H2 continue through 2027-10-12. The consumer in-place target stays 26H2.
+23H2 (build 22631) is **end of updates for every edition**. Its last published build is still 22631.7714 (2026-11-13, KB5136483, a non-security out-of-band update on top of the 2026-11-10 security update 22631.7711, KB5131087). The 2026-12-14 release-health page has no December 23H2 row. A PC on 23H2 is planned for an in-place upgrade to this 26H2 floor, not for another 23H2 cumulative. 24H2 Home and Pro are already end of updates; Enterprise and Education on 24H2 continue through 2027-10-12. The consumer in-place target stays 26H2.
 
-KB5132061 and KB5132059 both say there is **no December 2026 non-security preview**. The next regular monthly servicing is January 2027. Until that page is published, the floor stays 26300.9974.
+Checked on 2026-12-14, there is no December 2026 D preview. The latest row is the December 11 OOB. December B **26300.10248** (KB5135566, 2026-12-08) and the December 10 security OOB **26300.10251** (KB5143579, IIS CVE-2026-105519) are superseded by **26300.10253**. The hotpatch calendar's December row is **26300.10185** (KB5135659) and is not the latest.
 
 ### Security baseline and optional D previews
 
@@ -23,16 +23,16 @@ Release health has two shapes of table:
 - The summary table's **Latest build** is the newest row Microsoft published, including the optional preview.
 - The history tables label each row. **B** is the monthly security release, **OOB** is an out-of-band security update, and **D** is the optional non-security preview from the fourth week of the month.
 
-The default target is the newest **B or OOB** row on the newest in-place version. D previews are parsed and stored as their own class so a higher preview revision cannot replace that baseline. As of the 2026-11-23 release-health page, that choice is still 26H2 **26300.9974** (KB5132061, 2026-11-10). The summary table's Latest build is the newer optional preview; the history table still has the B row, and the default follows the B row.
+The default target is the newest **B or OOB** row on the newest in-place version. Several OOB rows collapse to the highest revision, so an earlier B or OOB is not latest. D previews are parsed and stored as their own class so a higher preview revision cannot replace that baseline. As of the 2026-12-14 release-health page, that choice is 26H2 **26300.10253** (KB5143899, 2026-12-11). The summary table's Latest build and the newest history row are the same OOB revision. **26300.10251** and **26300.10248** remain in the history table and are not selected.
 
 Two roles are shipped in `RECOGNIZED_BUILDS` and `pins/release_pins.json`:
 
 | Role | Meaning |
 |------|---------|
-| default-target | Monthly security B, or a later security OOB. This is what the app offers. The consumer floor is 26H2 26300.9974. |
-| recognized-only | Optional D preview. The build is known. A PC already running it is current for that version: no outdated warning, no unknown-build warning, and no NO-GO from the build check. It is not the default target. |
+| default-target | Newest monthly B, or a later OOB. This is what the app offers. The consumer floor is 26H2 26300.10253. |
+| recognized-only | Optional D preview. The build is known. It is not the default target. A preview older than the floor does not become the target, and it is not a NO-GO. |
 
-Recognized-only builds checked on 2026-11-23:
+Recognized-only builds, still behind the December floor:
 
 | Version | Build | Update | KB | Released |
 |---------|-------|--------|----|----------|
@@ -40,9 +40,9 @@ Recognized-only builds checked on 2026-11-23:
 | 25H2 | 26200.10075 | 2026-11 D | KB5132057 | 2026-11-19 |
 | 26H1 | 28000.3620 | 2026-11 D | KB5132265 | 2026-11-19 |
 
-24H2 did not move. It is still **26100.9974** (2026-11 B, KB5132061). 23H2 is still end of updates at **22631.7714** (2026-11 OOB). Neither D row replaces those.
+24H2 moved with the same OOB: **26100.10253** (KB5143899). Its history rows are labeled LTSC, and the hotpatch calendar's **26100.10185** (KB5135659) is the security-class row the parser keeps. The consumer head is still 26100.10253. 23H2 is still end of updates at **22631.7714** (2026-11 OOB). Neither the hotpatch row nor a November D row replaces those heads.
 
-`MAGIC_WIN11_PREVIEW=1` opts in to D previews. On the 2026-11-23 page that selects 26H2 **26300.10075**. A PC already on the device-scoped 26H1 branch stays there. Without the opt-in it tracks that branch's B cumulative (28000.3501, KB5132059). With the opt-in it tracks 28000.3620. The October D revision 26300.9818 stays below the November B build, so the 2026-11-02 fixture still proves a higher D preview does not replace a lower OOB row. A page older than the shipped D pin does not hide that pin once the opt-in is on. The default path never uses the pin.
+`MAGIC_WIN11_PREVIEW=1` opts in to a D preview only when that revision is newer than the default target. On the 2026-12-14 page the November D revisions are older, so the opt-in stays on **26300.10253**. A PC already on the device-scoped 26H1 branch stays there and tracks **28000.3784** (KB5143901), not 28000.3782 or 28000.3779. The October fixture still proves a higher D preview does not replace a lower OOB row. A page older than the shipped floor does not lower it. The default path never uses the preview pin.
 
 Same feature build with a lower update revision (UBR) asks the built-in `UsoClient.exe` to scan and download once. That is not a new ISO. UBR `0` means unknown and does not trigger the nudge. An ISO whose file name is behind the detected feature build is still installed, then the cumulative step runs after reboot.
 

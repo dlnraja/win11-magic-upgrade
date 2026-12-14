@@ -2,6 +2,17 @@
 
 Compiled 2026-11-13 against `main` @ `e18bebb` (after PR #22). Free methods only. Every item cites a public source.
 
+## Servicing watch, 2026-12-14
+
+Checked the public [Windows 11 release information](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) page and the KB articles. No paid feed.
+
+- In-place floor: Windows 11 26H2 **26300.10253**, 25H2 **26200.10253**, 24H2 **26100.10253**, [KB5143899](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/12/kb5143899-windows-11-24h2-25h2-26h2-update) (2026-12-11, non-security out-of-band). It fixes the Bluetooth Hands-Free Profile calling regression from the December 8 security update. Release health lists this revision as Latest build.
+- Superseded, not the latest: 2026-12-08 monthly B **26300/26200/26100.10248**, [KB5135566](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/12/kb5135566-windows-11-24h2-25h2-26h2-security-update). 2026-12-10 security OOB **26300/26200/26100.10251**, [KB5143579](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/12/kb5143579-windows-11-24h2-25h2-26h2-security-update) (IIS CVE-2026-105519). KB5143579 says the Bluetooth issue is resolved by the December 11 update.
+- 26H1 (new devices only, not the in-place target): **28000.3784**, [KB5143901](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/12/kb5143901-windows-11-26h1-update) (2026-12-11, non-security OOB). It supersedes **28000.3782** ([KB5143578](https://support.microsoft.com/help/5143578), 2026-12-10 security OOB) and **28000.3779** ([KB5135564](https://support.microsoft.com/help/5135564), 2026-12-08 B).
+- Hotpatch calendar on the same page, 2026-12-08: **26300/26200/26100.10185**, [KB5135659](https://support.microsoft.com/help/5135659). Hotpatching is not available on 26H1. The existing parser classifies that `2026.12 B` row as security and keeps the higher GA revision, so .10185 is not the latest. On 24H2 the history rows are labeled LTSC, which leaves .10185 as the security-class row; the consumer head is still the summary OOB **26100.10253**.
+- November 2026 D previews stay recognized-only and are behind this floor: 26H2/25H2 **.10075** (KB5132057), 26H1 **28000.3620** (KB5132265). `MAGIC_WIN11_PREVIEW=1` does not select them while they are older than the floor. The 2026-12-14 page has no December D row.
+- 23H2 has no December build. It remains end of updates at **22631.7714** (2026-11-13 OOB, KB5136483). The summary table no longer lists 23H2; the history heading still says end of updates. The planner still sends that PC to the 26H2 floor.
+
 ## Servicing watch, 2026-11-16
 
 November 10, 2026 Patch Tuesday, checked against the public release-health page and the KB articles. No paid feed.

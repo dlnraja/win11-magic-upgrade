@@ -169,7 +169,7 @@ def test_october_2026_rows_prefer_oob_over_d_preview():
             return FIXTURE
         return ""
 
-    # The October page is older than the shipped November floor, so refresh
+    # The October page is older than the shipped December floor, so refresh
     # keeps the floor. The row asserts above still prove OOB beats the D preview.
     target = refresh_latest_win11(fetch_text=fetch, save=False, state={})
     assert target.version == "26H2"
@@ -177,16 +177,15 @@ def test_october_2026_rows_prefer_oob_over_d_preview():
     assert target.ubr == FALLBACK_WIN11_UBR
     assert target.source == "builtin-floor"
     assert "26H1" in target.excluded
-    # The October page itself does not beat the November security floor.
-    # The opt-in then applies the shipped recognized-only November D pin
-    # (26300.10075), which is newer than that floor on the same version.
+    # The October page and the shipped November D pin (26300.10075) are both
+    # older than the December floor, so the opt-in does not lower the target.
     preview = refresh_latest_win11(
         fetch_text=fetch, save=False, state={}, allow_preview=True
     )
     assert preview.version == "26H2"
     assert preview.major == 26300
-    assert preview.ubr == 10075
-    assert preview.source == "recognized-preview"
+    assert preview.ubr == FALLBACK_WIN11_UBR
+    assert preview.source == "builtin-floor"
     host = refresh_latest_win11(
         host_build=28000, fetch_text=fetch, save=False, state={}
     )
@@ -206,11 +205,11 @@ def test_stale_cache_ubr_does_not_hide_the_oob_floor():
     )
     assert merged.ubr == FALLBACK_WIN11_UBR
     assert merged.source == "builtin-floor"
-    newer = ReleaseTarget(version="26H2", major=26300, ubr=9999, source="cache")
+    newer = ReleaseTarget(version="26H2", major=26300, ubr=10300, source="cache")
     kept = merge_release(
         live=None, cache=newer, floor=floor_target(), parsed_versions=set()
     )
-    assert kept.ubr == 9999
+    assert kept.ubr == 10300
     assert kept.source == "cache"
 
 
@@ -387,19 +386,19 @@ def test_november_2026_b_is_the_floor():
 
     page_preview = select_latest(rows, excluded, allow_preview=True)
     assert page_preview is not None and page_preview.ubr == 9974
+    # The November page is older than the December floor, so refresh keeps it.
     target = refresh_latest_win11(fetch_text=fetch, save=False, state={})
     assert target.version == "26H2"
     assert target.major == 26300
-    assert target.ubr == 9974
     assert target.ubr == FALLBACK_WIN11_UBR
-    assert target.source == "release-health"
-    # The 2026-11-16 page's D row is still the October preview, below this B
-    # build. The opt-in uses the shipped 2026-11-19 recognized preview instead.
+    assert target.source == "builtin-floor"
+    # The November D revision is below the December OOB floor. The opt-in does
+    # not replace 26300.10253 with 26300.10075.
     preview = refresh_latest_win11(
         fetch_text=fetch, save=False, state={}, allow_preview=True
     )
-    assert preview.ubr == 10075
-    assert preview.source == "recognized-preview"
+    assert preview.ubr == FALLBACK_WIN11_UBR
+    assert preview.source == "builtin-floor"
     host = refresh_latest_win11(host_build=28000, fetch_text=fetch, save=False, state={})
     assert host.version == "26H1"
     assert host.ubr == 3501

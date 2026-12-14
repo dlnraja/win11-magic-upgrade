@@ -93,7 +93,7 @@ HEALTH = """
 for existing devices. This version is not offered as an in-place update from 24H2.</p>
 <table>
 <tr><th>Version</th><th>Servicing option</th><th>Build</th></tr>
-<tr><td>26H2</td><td>General Availability</td><td>26300.9974</td></tr>
+<tr><td>26H2</td><td>General Availability</td><td>26300.10253</td></tr>
 <tr><td>26H1</td><td>General Availability</td><td>28000.3231</td></tr>
 <tr><td>25H2</td><td>General Availability</td><td>26200.9711</td></tr>
 <tr><td>24H2</td><td>LTSC</td><td>26100.9711</td></tr>
@@ -134,7 +134,8 @@ def test_selects_26h2_not_higher_build_26h1():
     target = refresh_latest_win11(fetch_text=_fetch_factory(HEALTH), save=False, state={})
     assert target.version == "26H2"
     assert target.major == 26300
-    assert target.ubr == 9974
+    assert target.ubr == 10253
+    assert target.ubr == FALLBACK_WIN11_UBR
     assert "26H1" in target.excluded
     assert target.edition_ids[0] == 3813
     assert target.page_version == "26H2"
@@ -155,7 +156,7 @@ def test_truncated_page_keeps_floor_and_newer_cache():
     assert floor.version == "26H2"
     assert floor.major == FALLBACK_WIN11_BUILD
     assert floor.ubr == FALLBACK_WIN11_UBR
-    cache = ReleaseTarget(version="26H2", major=26300, ubr=9999, source="cache")
+    cache = ReleaseTarget(version="26H2", major=26300, ubr=10300, source="cache")
     merged = merge_release(
         live=select_latest([], set(), 0),
         cache=cache,
@@ -163,7 +164,7 @@ def test_truncated_page_keeps_floor_and_newer_cache():
         parsed_versions=set(),
     )
     # empty rows → live is None; newer cache UBR wins over the floor
-    assert merged.ubr == 9999
+    assert merged.ubr == 10300
     assert merged.source == "cache"
     failed = refresh_latest_win11(
         fetch_text=lambda _url: (_ for _ in ()).throw(OSError("offline")),
@@ -171,11 +172,11 @@ def test_truncated_page_keeps_floor_and_newer_cache():
         state={
             "LatestWin11Build": 26300,
             "LatestWin11Label": "26H2",
-            "LatestWin11Ubr": 9999,
+            "LatestWin11Ubr": 10300,
         },
     )
     assert failed.major == 26300
-    assert failed.ubr == 9999
+    assert failed.ubr == 10300
     assert failed.source == "cache"
 
 
