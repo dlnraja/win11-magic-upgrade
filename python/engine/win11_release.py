@@ -12,16 +12,18 @@ Selection follows the version label (26H2 > 26H1 > 25H2), not the raw build,
 and drops versions the page says are not offered in place. A PC already on that
 device-scoped branch stays there and only tracks its own cumulative.
 
-The built-in floor is the last consumer security baseline known when this file
-shipped (monthly B release, or a later out-of-band security update). That floor
-is the default target. Optional D-week previews are recognized so a PC already
-on one is not treated as an unknown or outdated build, and they are not a
-NO-GO. They stay off the default target unless ``MAGIC_WIN11_PREVIEW=1``.
-A successful parse of a newer in-place version replaces the floor. A failed or
-truncated page never lowers the target below the floor or a newer cached result.
-A cached cumulative that is older than the floor on the same version does not
-hide the floor. With the preview opt-in, a shipped recognized D revision can
-raise the same-version target when the page is older or missing.
+The built-in floor is the newest consumer B or OOB revision known when this
+file shipped. A later OOB supersedes an earlier B and an earlier OOB, including
+when that later OOB is non-security. That floor is the default target. Optional
+D-week previews are recognized so a PC already on one is not treated as an
+unknown or outdated build, and they are not a NO-GO. They stay off the default
+target unless ``MAGIC_WIN11_PREVIEW=1``, and that opt-in never selects a
+preview older than the floor. A successful parse of a newer in-place version
+replaces the floor. A failed or truncated page never lowers the target below
+the floor or a newer cached result. A cached cumulative that is older than the
+floor on the same version does not hide the floor. With the preview opt-in, a
+shipped recognized D revision can raise the same-version target when the page
+is older or missing and that revision is newer than the floor.
 """
 from __future__ import annotations
 
@@ -41,32 +43,36 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Win11MagicUpgrade"
 )
 
-# Last consumer security baseline verified against release health (2026-11-23).
-# 26H2 November B is 26300.9974 (KB5132061, 2026-11-10) and is the default target.
-# The optional 2026-11 D preview is 26300.10075 (KB5132057, 2026-11-19). It is
-# recognized-only: known, not the floor. The same split is 26200.10075 on 25H2
-# and 28000.3620 (KB5132265) on 26H1. 24H2 stayed on the November B build
-# 26100.9974. There is no December 2026 non-security preview; the next regular
-# servicing is January 2027.
-# 26H1 / 28000 is intentionally not the floor: it is not an in-place target.
-# 23H2 (22631) is end of updates for every edition. Its last build is the
+# Newest consumer B/OOB revision verified against release health (2026-12-14).
+# 26H2's latest build is the 2026-12-11 non-security OOB 26300.10253
+# (KB5143899). It supersedes the 2026-12-10 security OOB 26300.10251
+# (KB5143579, IIS CVE-2026-105519) and the 2026-12-08 monthly B 26300.10248
+# (KB5135566). The same KB5143899 revision is 26200.10253 on 25H2 and
+# 26100.10253 on 24H2. 26H1's branch head is 28000.3784 (KB5143901), which
+# likewise supersedes 28000.3782 and 28000.3779. 26H1 is not the in-place floor.
+# The hotpatch calendar's 2026-12-08 row is .10185 (KB5135659) on 26300/26200/
+# 26100. That revision is below the GA B and OOB rows, so it is not the latest.
+# November D previews (26300/26200.10075, 28000.3620) stay recognized-only and
+# are behind this floor. There is no December 2026 D preview on this page.
+# 23H2 (22631) is end of updates for every edition. Its last build is still the
 # 2026-11-13 OOB 22631.7714, not an in-place target.
 FALLBACK_WIN11_VERSION = "26H2"
 FALLBACK_WIN11_BUILD = 26300
-FALLBACK_WIN11_UBR = 9974
+FALLBACK_WIN11_UBR = 10253
 PREVIEW_ENV = "MAGIC_WIN11_PREVIEW"
 FALLBACK_EXCLUDED = ("26H1",)
 # Current x64 consumer id, then older ids used only if the page and the first id fail.
 FALLBACK_EDITION_IDS = (3813, 3816, 3321, 3324)
 
 # Two roles, and only two:
-#   default-target — a monthly security B build, or a later security OOB.
-#     The consumer in-place floor is the 26H2 row. Other rows are the known
-#     servicing head for that version (26H1 only when the PC is already on it).
-#     23H2 is end of updates and is not an in-place destination.
-#   recognized-only — an optional D preview. A PC already running it is current
-#     for that version. It is not the default target. MAGIC_WIN11_PREVIEW=1
-#     is what selects it.
+#   default-target — the newest monthly B or OOB row. A later OOB supersedes
+#     an earlier B and an earlier OOB. The consumer in-place floor is the 26H2
+#     row. Other rows are the known servicing head for that version (26H1 only
+#     when the PC is already on it). 23H2 is end of updates and is not an
+#     in-place destination.
+#   recognized-only — an optional D preview. A PC already running it is a known
+#     build. It is not the default target. MAGIC_WIN11_PREVIEW=1 selects it
+#     only when that revision is newer than the default target.
 @dataclass(frozen=True)
 class RecognizedBuild:
     version: str
@@ -79,10 +85,10 @@ class RecognizedBuild:
 
 
 RECOGNIZED_BUILDS: tuple[RecognizedBuild, ...] = (
-    RecognizedBuild("26H2", 26300, 9974, "default-target", "security", "KB5132061", "2026-11-10"),
-    RecognizedBuild("25H2", 26200, 9974, "default-target", "security", "KB5132061", "2026-11-10"),
-    RecognizedBuild("24H2", 26100, 9974, "default-target", "security", "KB5132061", "2026-11-10"),
-    RecognizedBuild("26H1", 28000, 3501, "default-target", "security", "KB5132059", "2026-11-10"),
+    RecognizedBuild("26H2", 26300, 10253, "default-target", "oob", "KB5143899", "2026-12-11"),
+    RecognizedBuild("25H2", 26200, 10253, "default-target", "oob", "KB5143899", "2026-12-11"),
+    RecognizedBuild("24H2", 26100, 10253, "default-target", "oob", "KB5143899", "2026-12-11"),
+    RecognizedBuild("26H1", 28000, 3784, "default-target", "oob", "KB5143901", "2026-12-11"),
     RecognizedBuild("23H2", 22631, 7714, "default-target", "oob", "KB5136483", "2026-11-13"),
     RecognizedBuild("26H2", 26300, 10075, "recognized-only", "preview", "KB5132057", "2026-11-19"),
     RecognizedBuild("25H2", 26200, 10075, "recognized-only", "preview", "KB5132057", "2026-11-19"),
@@ -514,11 +520,15 @@ def view_host_build(
             if baseline is not None
             else "the monthly security baseline"
         )
+        if baseline is not None and match.ubr < baseline.ubr:
+            selector = f"It is behind {base_text}, so {PREVIEW_ENV}=1 does not select it."
+        else:
+            selector = f"{PREVIEW_ENV}=1 selects this preview."
         note = (
             f"{match.version} {match.major}.{match.ubr} is a recognized optional preview "
             f"({match.kb}, released {match.released}). "
             f"The default target for {match.version} stays {base_text}. "
-            f"{PREVIEW_ENV}=1 selects this preview."
+            f"{selector}"
         )
         status = "behind" if behind else "recognized-preview"
         return HostBuildView(
@@ -575,10 +585,12 @@ def select_latest(
 ) -> ReleaseTarget | None:
     """Pick the latest in-place security baseline, or the host's own branch.
 
-    B (monthly security) and OOB rows are eligible. D-week optional previews
-    are not, unless ``allow_preview`` / ``MAGIC_WIN11_PREVIEW`` is set.
-    A newer version that exists only as a preview does not cause an older
-    feature update to be chosen; the caller keeps the floor instead.
+    B (monthly security) and OOB rows are eligible. When several OOB rows share
+    a version, the highest revision is kept, so an earlier B or OOB is not the
+    latest. D-week optional previews are not eligible unless ``allow_preview``
+    / ``MAGIC_WIN11_PREVIEW`` is set, and a preview older than the B/OOB head
+    does not replace it. A newer version that exists only as a preview does not
+    cause an older feature update to be chosen; the caller keeps the floor.
     """
     preview = _preview_allowed(allow_preview)
     classes = set(_BASELINE_CLASSES)

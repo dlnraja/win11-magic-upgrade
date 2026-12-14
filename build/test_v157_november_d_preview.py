@@ -1,4 +1,4 @@
-# November 2026 D previews are recognized. The default target stays the B build.
+# November 2026 D previews stay recognized. The shipped floor is the December OOB.
 from __future__ import annotations
 
 import ctypes
@@ -59,6 +59,8 @@ from engine.win11_release import (  # noqa: E402
 PAGE = (ROOT / "build" / "fixtures" / "win11_release_health_2026-11-23.html").read_text(
     encoding="utf-8"
 )
+# Explicit November B pin. A D preview newer than this pin is still not a NO-GO.
+# The shipped floor is the December OOB, which is newer than that preview.
 FLOOR = dict(target_version="26H2", target_build=26300, target_ubr=9974)
 _FORBIDDEN = ("outdated", "unknown build", "no-go", "nogo")
 
@@ -95,7 +97,7 @@ def test_catalog_keeps_d_previews_off_the_floor():
     floor = floor_target()
     assert floor.version == "26H2"
     assert floor.major == 26300
-    assert floor.ubr == 9974
+    assert floor.ubr == 10253
     assert floor.ubr == FALLBACK_WIN11_UBR
     assert floor.source == "builtin-floor"
     by_role: dict[tuple[str, int, int], str] = {}
@@ -103,10 +105,10 @@ def test_catalog_keeps_d_previews_off_the_floor():
         by_role[(row.version, row.major, row.ubr)] = row.role
         if row.role == "recognized-only":
             assert row.update_class == "preview"
-    assert by_role[("26H2", 26300, 9974)] == "default-target"
-    assert by_role[("25H2", 26200, 9974)] == "default-target"
-    assert by_role[("24H2", 26100, 9974)] == "default-target"
-    assert by_role[("26H1", 28000, 3501)] == "default-target"
+    assert by_role[("26H2", 26300, 10253)] == "default-target"
+    assert by_role[("25H2", 26200, 10253)] == "default-target"
+    assert by_role[("24H2", 26100, 10253)] == "default-target"
+    assert by_role[("26H1", 28000, 3784)] == "default-target"
     assert by_role[("23H2", 22631, 7714)] == "default-target"
     assert by_role[("26H2", 26300, 10075)] == "recognized-only"
     assert by_role[("25H2", 26200, 10075)] == "recognized-only"
@@ -160,17 +162,19 @@ def test_november_23_page_defaults_to_b_and_opts_into_d():
     host_d = select_latest(rows, excluded, host_build=28000, allow_preview=True)
     assert host_d is not None and host_d.ubr == 3620 and host_d.version == "26H1"
 
+    # The 2026-11-23 page is older than the December floor. Its own rows still
+    # parse as B 9974 and D 10075; refresh does not adopt either one.
     target = refresh_latest_win11(fetch_text=_fetch_page, save=False, state={})
     assert target.version == "26H2"
     assert target.major == 26300
-    assert target.ubr == 9974
-    assert target.source == "release-health"
+    assert target.ubr == FALLBACK_WIN11_UBR
+    assert target.source == "builtin-floor"
     preview = refresh_latest_win11(
         fetch_text=_fetch_page, save=False, state={}, allow_preview=True
     )
     assert preview.version == "26H2"
-    assert preview.ubr == 10075
-    assert preview.source == "release-health"
+    assert preview.ubr == FALLBACK_WIN11_UBR
+    assert preview.source == "builtin-floor"
     branch = refresh_latest_win11(
         host_build=28000, fetch_text=_fetch_page, save=False, state={}
     )
@@ -184,7 +188,7 @@ def test_november_23_page_defaults_to_b_and_opts_into_d():
         save=False,
         state={},
     )
-    assert offline.ubr == 9974 and offline.source == "builtin-floor"
+    assert offline.ubr == FALLBACK_WIN11_UBR and offline.source == "builtin-floor"
     offline_d = refresh_latest_win11(
         fetch_text=lambda _url: (_ for _ in ()).throw(OSError("offline")),
         save=False,
@@ -192,8 +196,8 @@ def test_november_23_page_defaults_to_b_and_opts_into_d():
         allow_preview=True,
     )
     assert offline_d.version == "26H2"
-    assert offline_d.ubr == 10075
-    assert offline_d.source == "recognized-preview"
+    assert offline_d.ubr == FALLBACK_WIN11_UBR
+    assert offline_d.source == "builtin-floor"
     os.environ["MAGIC_WIN11_PREVIEW"] = "1"
     try:
         from_env = refresh_latest_win11(
@@ -203,7 +207,7 @@ def test_november_23_page_defaults_to_b_and_opts_into_d():
         )
     finally:
         os.environ.pop("MAGIC_WIN11_PREVIEW", None)
-    assert from_env.ubr == 10075 and from_env.source == "recognized-preview"
+    assert from_env.ubr == FALLBACK_WIN11_UBR and from_env.source == "builtin-floor"
 
 
 def test_pc_already_on_a_d_preview_is_not_a_nogo():
@@ -214,7 +218,8 @@ def test_pc_already_on_a_d_preview_is_not_a_nogo():
     assert view.warning == ""
     _assert_clean(view.note)
     assert "recognized optional preview" in view.note
-    assert "26300.9974" in view.note
+    assert "26300.10253" in view.note
+    assert "does not select it" in view.note
 
     current = decide_oneclick(build=26300, ubr=10075, display_version="26H2", **FLOOR)
     assert current.path == "health_check_only"
@@ -272,11 +277,12 @@ def test_pc_already_on_a_d_preview_is_not_a_nogo():
 
     plan = evaluate_host(_host(), latest_win11=26300)
     assert plan.needs_win11_upgrade is False
-    assert plan.needs_cumulative is False
+    assert plan.needs_cumulative is True
     assert plan.iso_steps_needed == []
     blob = " ".join(plan.notes)
     _assert_clean(blob)
     assert "KB5132057" in blob
+    assert "26300.10253" in blob
 
     older = evaluate_host(_host(build=26200, ubr=10075), latest_win11=26300)
     assert older.needs_win11_upgrade is True
@@ -284,9 +290,9 @@ def test_pc_already_on_a_d_preview_is_not_a_nogo():
     assert any("recognized optional preview" in note for note in older.notes)
 
     chain = build_version_chain(_host())
-    assert chain[0].kind == "done"
+    assert chain[0].id == "win11_cumulative"
+    assert chain[0].kind == "cumulative"
     _assert_clean(chain[0].note)
-    assert "recognized optional preview" in chain[0].note
     device_chain = build_version_chain(_host(build=28000, ubr=3620))
     assert device_chain[0].kind == "done"
     _assert_clean(device_chain[0].note)
