@@ -2,6 +2,14 @@
 
 The upgrade target and the boot path are both detected. Neither is a single hardcoded version or a single “always convert MBR” rule.
 
+## Legacy BIOS removal after 26H2
+
+Microsoft announced on 2026-12-12 ([KB5143468 / KB5142933](https://support.microsoft.com/en-us/servicing/os/windows/docs/2026/12/kb5143468-legacy-bios-boot-support-removal-from-future-windows-releases)) that Legacy BIOS boot support is deprecated and will be removed from future Windows releases. January 2027 Insider Preview builds, and the next Windows 11 version after 26H2, support only UEFI firmware. Legacy BIOS (PC/AT / CSM) boot components are removed from those releases. Setup on Legacy BIOS stops with `The PC must use UEFI firmware (Legacy BIOS isn't supported).` (also published with a typographic apostrophe). Registry, Rufus, and FlyOOBE requirement bypasses cannot install those releases on Legacy BIOS.
+
+Current supported Windows 11 releases **24H2, 25H2, 26H1, and 26H2 remain unaffected**. They continue to boot on Legacy BIOS and keep the existing BIOS `bootmgr` path in this tool.
+
+On UEFI-capable firmware that is still in CSM/Legacy mode, MBR2GPT plus a firmware switch to UEFI is the native path for the next release. On pure Legacy-only BIOS with no UEFI, MBR2GPT would leave the disk unbootable, so this tool keeps MBR and offers the optional OpenDuet+OpenCore UEFI bridge. That bridge is a software UEFI layer, not a Setup requirement bypass.
+
 Sources are free and need no API key: the public [Windows 11 release health](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) page, the public [Windows 11 download](https://www.microsoft.com/en-us/software-download/windows11) page, the Microsoft software-download CDN already used for ISOs, and the public [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) release archive. Detection uses the Python standard library (`urllib`). If a page fails, the tool keeps working from saved state, then from the built-in floor.
 
 ## Which Windows 11
@@ -107,7 +115,7 @@ UEFI-capable means the PC is currently booted in UEFI, or the Secure Boot regist
 
 ## Optional OpenDuet stick
 
-On a legacy-only BIOS, OpenCore’s OpenDuet can add a software UEFI layer. The chain is BIOS → `boot0` → `boot1f32` → OpenDuet (`boot`) → OpenCore → the OS loader. The stick has to stay plugged in.
+On a legacy-only BIOS, OpenCore’s OpenDuet can add a software UEFI layer. The chain is BIOS → `boot0` → `boot1f32` → OpenDuet (`boot`) → OpenCore → the OS loader. The stick has to stay plugged in. After 26H2, future Windows 11 releases no longer ship Legacy BIOS boot components, so this bridge is the remaining way for firmware with no native UEFI to start a UEFI-only Windows loader. 24H2–26H2 still boot with BIOS `bootmgr` and do not require the stick.
 
 This is optional. The GUI checkbox / `MAGIC_OPENDUET_PREPARE=1` only downloads and stages a folder. It does not write a disk. A disk write is a separate CLI action and always has a dry-run:
 

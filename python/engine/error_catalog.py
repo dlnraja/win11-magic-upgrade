@@ -19,15 +19,30 @@ def load_catalog() -> list[dict[str, Any]]:
     return [item for item in entries if isinstance(item, dict) and item.get("id")]
 
 
+_APOSTROPHES = str.maketrans(
+    {
+        "\u2018": "'",  # left single quotation mark
+        "\u2019": "'",  # right single quotation mark / typographic apostrophe
+        "\u02bc": "'",  # modifier letter apostrophe
+    }
+)
+
+
+def normalize_match_text(text: str) -> str:
+    """Fold typographic apostrophes so Setup messages match either quote style."""
+    return (text or "").translate(_APOSTROPHES)
+
+
 def match_catalog(text: str, exit_code: int = 0) -> list[dict[str, Any]]:
     """Longest matching pattern wins. Later entries do not override a more specific one."""
-    blob = f"{exit_code}\n{text or ''}"
+    blob = normalize_match_text(f"{exit_code}\n{text or ''}")
     hits: list[tuple[int, dict[str, Any]]] = []
     for entry in load_catalog():
         best = 0
         for pattern in entry.get("patterns") or []:
-            if re.search(str(pattern), blob, re.I):
-                best = max(best, len(str(pattern)))
+            normalized = normalize_match_text(str(pattern))
+            if re.search(normalized, blob, re.I):
+                best = max(best, len(normalized))
         if best:
             hits.append((best, entry))
     hits.sort(key=lambda item: item[0], reverse=True)

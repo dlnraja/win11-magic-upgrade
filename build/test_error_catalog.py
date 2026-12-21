@@ -3,12 +3,24 @@ from __future__ import annotations
 
 import json
 import sys
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
+if "engine" not in sys.modules:
+    pkg = types.ModuleType("engine")
+    pkg.__path__ = [str(ROOT / "python" / "engine")]  # type: ignore[attr-defined]
+    sys.modules["engine"] = pkg
 
-from engine.error_catalog import catalog_path, load_catalog, load_tools, match_catalog, repairs_for_ids  # noqa: E402
+from engine.error_catalog import (  # noqa: E402
+    catalog_path,
+    load_catalog,
+    load_tools,
+    match_catalog,
+    normalize_match_text,
+    repairs_for_ids,
+)
 from engine.post_op_verify import regeneration_plan  # noqa: E402
 from engine.win11_inplace_policy import classify_setup_failure  # noqa: E402
 
@@ -95,7 +107,47 @@ def test_classifier_uses_the_catalog() -> None:
     print("classifier OK")
 
 
+def test_legacy_bios_setup_error_matches_both_apostrophes() -> None:
+    straight = "The PC must use UEFI firmware (Legacy BIOS isn't supported)."
+    curly = "The PC must use UEFI firmware (Legacy BIOS isn’t supported)."
+    quoted_curly = '"The PC must use UEFI firmware (Legacy BIOS isn’t supported)."'
+    assert "'" in straight
+    assert "\u2019" in curly
+    assert normalize_match_text(curly) == straight
+    for sample in (straight, curly, quoted_curly, f"Setup stopped: {curly}"):
+        hits = match_catalog(sample)
+        assert hits, sample
+        assert hits[0]["id"] == "setup-legacy-bios-uefi-required", sample
+        assert "KB5143468" in hits[0]["cause"]
+        assert "KB5142933" in hits[0]["cause"]
+        assert "24H2" in hits[0]["cause"]
+        assert "26H2" in hits[0]["cause"]
+        assert hits[0]["repair"] == [
+            "mbr2gpt-then-uefi",
+            "openduet-opencore",
+            "target-supported-win11",
+        ]
+        assert any(
+            url.startswith("https://support.microsoft.com/") and "kb5143468" in url
+            for url in hits[0]["sources"]
+        )
+    plan = repairs_for_ids(["setup-legacy-bios-uefi-required"])
+    assert plan[0] == "mbr2gpt-then-uefi"
+    assert "openduet-opencore" in plan
+    assert "target-supported-win11" in plan
+    # Requirement bypasses cannot restore removed Legacy BIOS boot components.
+    assert classify_setup_failure(1, straight) != "compat"
+    assert classify_setup_failure(1, curly) != "compat"
+    doc = (ROOT / "docs" / "ERROR_REFERENCE.md").read_text(encoding="utf-8")
+    assert "setup-legacy-bios-uefi-required" in doc
+    assert "kb5143468-legacy-bios-boot-support-removal-from-future-windows-releases" in doc
+    assert "isn't supported" in doc
+    assert "isn’t supported" in doc
+    print("legacy BIOS Setup error OK")
+
+
 if __name__ == "__main__":
     test_catalog_is_sourced_and_complete()
     test_classifier_uses_the_catalog()
+    test_legacy_bios_setup_error_matches_both_apostrophes()
     print("ALL error catalog tests passed")

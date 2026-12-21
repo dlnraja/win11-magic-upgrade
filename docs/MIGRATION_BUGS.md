@@ -9,6 +9,7 @@ Research notes (Microsoft Support, SetupDiag, FlyOOBE issues, forums) and what t
 | 24H2 still blocks after old registry hacks | HwReqChk | `HwReqChkVars` MULTI_SZ spoof + AppCompat purge |
 | Direct 1511 → Win11 fails | Obsolete servicing stack | Intermediate **Win10 22H2** then Win11 |
 | Win11 needs GPT/UEFI | MBR legacy | `mbr2gpt /allowFullOS` + shrink/WinRE prep |
+| `The PC must use UEFI firmware (Legacy BIOS isn't supported)` | KB5143468 / KB5142933: Legacy BIOS boot components removed in Jan 2027 Insider and post-26H2 Windows 11. Bypass tools cannot restore them. 24H2–26H2 stay unaffected | UEFI-capable: MBR2GPT then switch CSM/Legacy to UEFI. Legacy-only BIOS: optional OpenDuet+OpenCore bridge. Otherwise stay on 26H2/25H2/24H2 |
 | `0xC1900101` / SECOND_BOOT | Drivers, AV, backup filters, USB | Detect blockers, stop AV services, clear mapped drives, filter audit |
 | `0xC1900208` | Incompatible app | Software pattern warnings |
 | `0x80070070` | Disk full | Temp cleanup, hibernation off, space gate |

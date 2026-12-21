@@ -1,8 +1,8 @@
 # Error reference
 
-Machine-readable entries live in `data/error_catalog.json`. The engine loads that file from `python/engine/error_catalog.py`. A log line or Setup exit code matches the longest pattern. The matching entry supplies the cause and the repair order.
+Machine-readable entries live in `data/error_catalog.json`. The engine loads that file from `python/engine/error_catalog.py`. A log line or Setup exit code matches the longest pattern. The matching entry supplies the cause and the repair order. Typographic apostrophes (`’`) are folded to ASCII `'` before matching, so both quote styles hit the same entry.
 
-Sources are Microsoft Learn pages. The notes below are short pointers to those pages, not a copy of them.
+Sources are Microsoft Learn and Microsoft Support pages. The notes below are short pointers to those pages, not a copy of them.
 
 ## Diskpart
 
@@ -25,6 +25,20 @@ Sources: [BCDBoot](https://learn.microsoft.com/en-us/windows-hardware/manufactur
 `0xC1900101` is a generic rollback and usually means a driver. The extend code says which phase failed. `0xC1900101-0x20017` is documented as a driver, hardware, or third-party software failure during the upgrade boot phase. `0xC1900200` means the computer does not meet the minimum requirements. `0xC1900107` means a previous setup cleanup still needs a restart. `0x80070070` means there is not enough free disk space. `0x80070002` with extend `0x20009` can mean a second system disk was left connected.
 
 Sources: [resolution procedures](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/windows-10-upgrade-resolution-procedures), [0xC1900101-0x20017](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/upgrade-fails-with-error-0xc1900101-0x20017), [result and extend codes](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/windows-10-upgrade-error-codes), [log files](https://learn.microsoft.com/en-us/windows/deployment/upgrade/log-files).
+
+### Legacy BIOS removal (KB5143468 / KB5142933)
+
+On January 2027 Insider Preview builds and on the next Windows 11 release after 26H2, Setup stops on Legacy BIOS with `The PC must use UEFI firmware (Legacy BIOS isn't supported).` Microsoft also publishes that sentence with a typographic apostrophe: `The PC must use UEFI firmware (Legacy BIOS isn’t supported).` Catalog id `setup-legacy-bios-uefi-required` matches both forms.
+
+Cause: Microsoft removed Legacy BIOS (PC/AT / CSM) boot components from those future releases. Registry, Rufus, and FlyOOBE requirement bypasses do not restore the missing boot components. Current supported Windows 11 releases 24H2, 25H2, 26H1, and 26H2 remain unaffected and continue to boot on Legacy BIOS.
+
+Remediation order:
+
+1. If the firmware is UEFI-capable, convert MBR to GPT with MBR2GPT and switch firmware from CSM/Legacy to UEFI.
+2. If the PC is pure Legacy-only BIOS with no UEFI, use the optional OpenDuet+OpenCore UEFI bridge. Do not run MBR2GPT on firmware that cannot boot UEFI.
+3. Otherwise target a supported 26H2, 25H2, or 24H2 build.
+
+Sources: [KB5143468 / KB5142933](https://support.microsoft.com/en-us/servicing/os/windows/docs/2026/12/kb5143468-legacy-bios-boot-support-removal-from-future-windows-releases), [deprecated features](https://learn.microsoft.com/en-us/windows/whats-new/deprecated-features).
 
 ## Boot stop codes
 

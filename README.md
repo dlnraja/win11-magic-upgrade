@@ -56,9 +56,9 @@ Secondary GUI buttons (Diagnose / Patch / …) are optional only — One-Click a
 | Preventives | Durable pack installed on the PC (`--install-patches`) |
 | ISO | Official Microsoft CDN via urllib (Fido-compatible API). No API key |
 | Latest Win11 | Release-health page picks the newest in-place feature update (26H2 over 26H1). Default target is 26H2 26300.10253 (KB5143899, 2026-12-11 OOB). December B 26300.10248 and security OOB 26300.10251 are superseded. November 2026 D previews stay recognized and are behind that floor. 23H2 is end of updates. Cumulative via `UsoClient` |
-| MBR→GPT | `mbr2gpt` without wipe only when the PC can boot UEFI afterwards. Legacy-only BIOS keeps MBR |
+| MBR→GPT | `mbr2gpt` without wipe only when the PC can boot UEFI afterwards. Legacy-only BIOS keeps MBR. Required for post-26H2 Windows 11 on UEFI-capable CSM PCs (KB5143468 / KB5142933) |
 | ESP / SRP | Cleanup + enlarge (~512 MB) — idempotent, resume-safe |
-| Boot 32/64 | PE detect; bcdboot repair; **hybrid CSMWrap** for IA32-only UEFI; optional **OpenDuet** stick for legacy-only BIOS |
+| Boot 32/64 | PE detect; bcdboot repair; **hybrid CSMWrap** for IA32-only UEFI; optional **OpenDuet** stick for legacy-only BIOS. Future Windows 11 releases after 26H2 need that UEFI bridge when the firmware has no native UEFI |
 | Stability | Resume-safe `$WINDOWS.~BT`, no reboot loops, timeouts, atomic state |
 | Logs | Panther-style `setupact` / `setuperr` + Desktop `MigrationReport` + `SupportGuide` |
 | Blocker apps | Soft-uninstall Acronis/EaseUS/Macrium/LGS/VPN… before Setup; **winget restore** compatible versions after (LGS→G HUB) |
@@ -92,13 +92,21 @@ Win11MagicUpgrade.exe --cli --openduet-write --disk N          # dry-run, prints
 | ESP / System Reserved full | Cleanup + enlarge (`--cli --srp`) |
 | MBR disk on UEFI (or UEFI-capable CSM) | Auto `mbr2gpt` (no wipe) + bcdboot, unless Secure Boot would reject the new boot manager |
 | Secure Boot on, 2023-signed boot manager, db missing Windows UEFI CA 2023 (or SVN/dbx would reject it) | Refuse the boot-file change and Setup, explain why, keep the current loader (`docs/BOOT_FIRMWARE.md`) |
-| Legacy-only BIOS (no UEFI) | Keep MBR/BIOS boot. Optional OpenDuet USB (`docs/BOOT_FIRMWARE.md`) — never writes a disk without a confirm token |
+| Legacy-only BIOS (no UEFI) | Keep MBR/BIOS boot on 24H2–26H2. Optional OpenDuet USB (`docs/BOOT_FIRMWARE.md`) — never writes a disk without a confirm token. Post-26H2 Setup stops on Legacy BIOS |
 | Win10 1511 / obsolete | Intermediate **Win10 22H2** then the detected Win11 feature update (RunOnce) |
 | Win8 / 8.1 (+ Media Center) | Inplace → Win10 22H2 (`ei.cfg`/`pid.txt` for MC) → DVD Player offer step → Win11 latest |
 | 32-bit Windows | Max **Win10 22H2 x86** (keep apps) — Win11 needs clean x64 |
 | No SSE4.2 / POPCNT | Max **Win10 22H2 x64** — cannot boot Win11 24H2+ |
 
 Legacy Media Center / DVD Player details: **[docs/LEGACY_OS.md](docs/LEGACY_OS.md)** · [FR](docs/LEGACY_OS.fr.md)
+
+## Legacy BIOS removal (December 2026)
+
+Microsoft published [KB5143468 / KB5142933](https://support.microsoft.com/en-us/servicing/os/windows/docs/2026/12/kb5143468-legacy-bios-boot-support-removal-from-future-windows-releases) on 2026-12-12. Starting in January 2027, Windows Insider Preview builds support only UEFI firmware. The next Windows 11 release after 26H2 removes Legacy BIOS (PC/AT / CSM) boot components. Current supported releases **24H2, 25H2, 26H1, and 26H2 remain unaffected** and continue to boot on Legacy BIOS.
+
+On those future releases, Setup stops on Legacy BIOS with `The PC must use UEFI firmware (Legacy BIOS isn't supported).` Registry, Rufus, and FlyOOBE requirement bypasses cannot boot that media on Legacy BIOS, because the BIOS boot components are gone.
+
+That is why this project already converts MBR to GPT with MBR2GPT on UEFI-capable PCs and then expects firmware to boot UEFI, and why the optional OpenDuet+OpenCore stick matters on pure Legacy-only BIOS: it presents a software UEFI layer so a future UEFI-only Windows 11 release can start. Details: [docs/BOOT_FIRMWARE.md](docs/BOOT_FIRMWARE.md) · [docs/ERROR_REFERENCE.md](docs/ERROR_REFERENCE.md).
 
 ## Logs
 
