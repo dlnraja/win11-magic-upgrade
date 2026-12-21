@@ -700,6 +700,37 @@
         "https://sourceforge.net/p/boot-repair/home/Home/",
         "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/bcdboot-command-line-options-techref-di?view=windows-11"
       ]
+    },
+    {
+      "id": "setup-legacy-bios-uefi-required",
+      "patterns": [
+        "The PC must use UEFI firmware \\(Legacy BIOS isn't supported\\)",
+        "The PC must use UEFI firmware \\(Legacy BIOS isn\u2019t supported\\)",
+        "Legacy BIOS isn't supported",
+        "Legacy BIOS isn\u2019t supported"
+      ],
+      "cause": "Microsoft KB5143468 / KB5142933 (2026-12-12): starting with January 2027 Windows Insider Preview builds and the next Windows 11 release after 26H2, Legacy BIOS (PC/AT / CSM) boot components are removed. Windows Setup on Legacy BIOS stops because those boot components are gone. Registry, Rufus, and FlyOOBE requirement bypasses cannot restore them. Current supported Windows 11 releases 24H2, 25H2, 26H1, and 26H2 remain unaffected and continue to boot on Legacy BIOS.",
+      "detection": "Windows Setup stops with: The PC must use UEFI firmware (Legacy BIOS isn't supported). The same sentence is also published with a typographic apostrophe: The PC must use UEFI firmware (Legacy BIOS isn’t supported).",
+      "syntax": {
+        "windows-11": "If the firmware is UEFI-capable: mbr2gpt /convert /allowFullOS, then switch firmware from CSM/Legacy to UEFI. If the firmware is Legacy-only: optional OpenDuet+OpenCore UEFI bridge. Otherwise stay on a supported 26H2, 25H2, or 24H2 build."
+      },
+      "repair": [
+        "mbr2gpt-then-uefi",
+        "openduet-opencore",
+        "target-supported-win11"
+      ],
+      "repair_order": [
+        "Confirm BIOS Mode in msinfo32. Legacy means this Setup error applies to January 2027 Insider builds and the next Windows 11 release after 26H2.",
+        "If the firmware is UEFI-capable, convert MBR to GPT with MBR2GPT, then switch firmware from CSM/Legacy to UEFI before the next boot.",
+        "If the PC is pure Legacy-only BIOS with no UEFI, use the optional OpenDuet+OpenCore UEFI bridge. Do not convert MBR to GPT on firmware that cannot boot UEFI.",
+        "If neither UEFI conversion nor the OpenDuet bridge is available, target a supported Windows 11 26H2, 25H2, or 24H2 build. Those releases still boot on Legacy BIOS.",
+        "Do not retry registry, Rufus, or FlyOOBE requirement bypasses for this error. Those bypasses do not restore removed Legacy BIOS boot components."
+      ],
+      "rollback": "Do not run MBR2GPT on Legacy-only firmware. Keep the pre-conversion disk backup and the current 24H2-26H2 installation if UEFI conversion is not possible.",
+      "sources": [
+        "https://support.microsoft.com/en-us/servicing/os/windows/docs/2026/12/kb5143468-legacy-bios-boot-support-removal-from-future-windows-releases",
+        "https://learn.microsoft.com/en-us/windows/whats-new/deprecated-features"
+      ]
     }
   ],
   "tools": [
