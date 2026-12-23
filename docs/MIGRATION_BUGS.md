@@ -10,6 +10,8 @@ Research notes (Microsoft Support, SetupDiag, FlyOOBE issues, forums) and what t
 | Direct 1511 → Win11 fails | Obsolete servicing stack | Intermediate **Win10 22H2** then Win11 |
 | Win11 needs GPT/UEFI | MBR legacy | `mbr2gpt /allowFullOS` + shrink/WinRE prep |
 | `The PC must use UEFI firmware (Legacy BIOS isn't supported)` | KB5143468 / KB5142933: Legacy BIOS boot components removed in Jan 2027 Insider and post-26H2 Windows 11. Bypass tools cannot restore them. 24H2–26H2 stay unaffected | UEFI-capable: MBR2GPT then switch CSM/Legacy to UEFI. Legacy-only BIOS: optional OpenDuet+OpenCore bridge. Otherwise stay on 26H2/25H2/24H2 |
+| High `svchost.exe` CPU, slow sign-in, `KeyPreGenTask` `0x80090010` / `0x80090030` | Microsoft known issue after KB5132061 / KB5132059 and later: no TPM or certain third-party vTPM. TPM bypasses do not add a TPM | `Get-Tpm`; enable TPM 2.0 if firmware supports it. If not, 24H2–26H2: Microsoft Support for business. 26H1: documented KIR Group Policy |
+| Startup `0xC0000428` after December 2026 hotpatch | KB5144098: limited enterprise hotpatch devices; Windows cannot verify signatures of certain hotpatched startup drivers after KB5135659 / KB5143587 / KB5143900 | Install OOB hotpatch KB5144098 (26300/26200/26100.10191). Not a BCD rewrite and not a GA pin change |
 | `0xC1900101` / SECOND_BOOT | Drivers, AV, backup filters, USB | Detect blockers, stop AV services, clear mapped drives, filter audit |
 | `0xC1900208` | Incompatible app | Software pattern warnings |
 | `0x80070070` | Disk full | Temp cleanup, hibernation off, space gate |
@@ -93,7 +95,7 @@ One-Click always installs the preventive pack **then** applies runtime remediati
 
 | Layer | Action |
 |-------|--------|
-| **Assess** | Detect TPM / Secure Boot / RAM / SSE4.2 gaps |
+| **Assess** | Detect TPM / Secure Boot / RAM / SSE4.2 gaps. A missing TPM is still bypassed for Setup. After November 2026 updates, a PC with no TPM or certain third-party vTPM can hit Microsoft's KeyPreGenTask known issue (`0x80090010` / `0x80090030`); see `docs/ERROR_REFERENCE.md` |
 | **LabConfig + MoSetup** | All Bypass* (TPM/SB/RAM/Storage/CPU/Disk/NIC/Memory) + AllowUpgradesWithUnsupportedTPMOrCPU |
 | **HwReqChkVars** | Expanded MULTI_SZ spoof (TPM/SB/RAM/NVMe/SSD/CPU/DX/WDDM/VBS/HVCI…) |
 | **AppCompat purge** | CompatMarkers / Shared / TargetVersion / Appraiser / TelemetryController |

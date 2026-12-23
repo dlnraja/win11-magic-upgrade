@@ -40,6 +40,22 @@ Remediation order:
 
 Sources: [KB5143468 / KB5142933](https://support.microsoft.com/en-us/servicing/os/windows/docs/2026/12/kb5143468-legacy-bios-boot-support-removal-from-future-windows-releases), [deprecated features](https://learn.microsoft.com/en-us/windows/whats-new/deprecated-features).
 
+### High CPU and KeyPreGenTask after November 2026 updates
+
+Catalog id `post-update-keypregentask-tpm` matches `KeyPreGenTask`, `0x80090010`, and `0x80090030`.
+
+Microsoft added this known issue on 2026-12-15. After the November 2026 Windows security update KB5132061 (Windows 11 24H2, 25H2, and 26H2) or KB5132059 (Windows 11 26H1) and later updates, some devices might show elevated CPU usage, delays with startup or sign-in, and applications or input that might stop responding. Microsoft has reported the issue in VDI environments. Task Manager might show high CPU usage by `svchost.exe`. Event Viewer might report repeated KeyPreGenTask failures with error codes `0x80090010` or `0x80090030`.
+
+Microsoft reports the issue on devices without a TPM or with certain third-party virtual TPM (vTPM) configurations, and notes that Windows 11 requires TPM 2.0. This project can still upgrade PCs that lack TPM 2.0 by using Setup requirement bypasses. Those bypasses do not install a TPM, so a bypassed PC can still hit this known issue after updating.
+
+Remediation order, from the Microsoft KB text:
+
+1. Run `Get-Tpm` in an elevated PowerShell window.
+2. If `TpmPresent` is False and the firmware supports TPM 2.0, enable TPM 2.0.
+3. If TPM 2.0 cannot be enabled immediately, 24H2/25H2/26H2 Microsoft Support pages say IT administrators can apply a temporary mitigation by contacting Microsoft Support for business. The 26H1 pages document Known Issue Rollback Group Policy instead, and those 26H1 pages also list a KIR download named for Windows 11 24H2, 25H2, and 26H2.
+
+Sources: [KB5132057](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132057-windows-11-25h2-26h2-update), [KB5132265](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132265-windows-11-26h1-update), [KB5132061](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132061-windows-11-24h2-25h2-26h2-security-update), [KB5132059](https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132059-windows-11-26h1-security-update), [Enable TPM 2.0](https://support.microsoft.com/en-us/windows/enable-tpm-2-0-on-your-pc-1fd5a332-360d-4f46-a1e7-ae6b0c90645c), [Get-Tpm](https://learn.microsoft.com/en-us/powershell/module/trustedplatformmodule/get-tpm), [Windows 11 requirements](https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements), [Known Issue Rollback](https://learn.microsoft.com/en-us/troubleshoot/windows-client/group-policy/use-group-policy-to-deploy-known-issue-rollback).
+
 ## Boot stop codes
 
 Status `0xc000000e` means the selected boot device is inaccessible. The documented correction is to set `{default}` device and osdevice, and `{bootmgr}` device, to a real partition. Stop `INACCESSIBLE_BOOT_DEVICE` (`0x7B`) is covered by the startup troubleshooting article, including a pending-update path that uses `DISM /Image:<windows> /Cleanup-Image /RevertPendingActions` only after `/get-packages`.
@@ -47,6 +63,16 @@ Status `0xc000000e` means the selected boot device is inaccessible. The document
 Source: [0xc000000e](https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/windows-fail-to-start-status-0xc000000e), [startup issues](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/windows-boot-issues-troubleshooting).
 
 `0xc0000225`, `0xc000000f`, and `0xc0000098` are matched as boot-file or BCD failures and use the same `bcdboot` and `/import` order. The command syntax comes from the BCDBoot page above. This catalog does not claim a separate Microsoft article for each of those three statuses.
+
+### December 2026 hotpatch startup `0xC0000428` (KB5144098)
+
+Catalog id `stop-0xc0000428` matches status `0xC0000428`.
+
+Microsoft KB5144098 (2026-12-14) states that on a limited number of devices, Windows might fail to start and display error `0xC0000428`. The issue occurs when a device restarts after installing hotpatch updates released on or after December 8, 2026, such as KB5135659, KB5143587, or KB5143900, and Windows cannot verify the signatures of certain hotpatched drivers that load during startup. Microsoft observed the issue only on a limited number of enterprise devices within Microsoft's own environment, with no reports of the issue outside that environment.
+
+The Microsoft fix is out-of-band hotpatch KB5144098 for OS Builds 26300.10191, 26200.10191, and 26100.10191. Microsoft states that this hotpatch installs and takes effect without requiring a restart. Repair is installing that OOB hotpatch. Consumer GA release pins stay at 26300/26200/26100.10253, 28000.3784, and 22631.7714.
+
+Source: [KB5144098](https://support.microsoft.com/en-us/servicing/os/hotpatch/windows-11/2026/kb5144098-windows-11-24h2-25h2-26h2-security-update).
 
 ## Secure Boot
 

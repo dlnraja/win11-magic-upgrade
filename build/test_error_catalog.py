@@ -146,8 +146,86 @@ def test_legacy_bios_setup_error_matches_both_apostrophes() -> None:
     print("legacy BIOS Setup error OK")
 
 
+def test_keypregentask_tpm_known_issue_matches() -> None:
+    samples = (
+        "KeyPreGenTask failed with 0x80090010",
+        "Event Viewer: KeyPreGenTask 0x80090030",
+        "repeated KeyPreGenTask failures (with error codes 0x80090010 or 0x80090030)",
+        "0x80090010",
+        "0x80090030",
+    )
+    for sample in samples:
+        hits = match_catalog(sample)
+        assert hits, sample
+        assert hits[0]["id"] == "post-update-keypregentask-tpm", sample
+        assert "KB5132061" in hits[0]["cause"]
+        assert "KB5132059" in hits[0]["cause"]
+        assert "TPM" in hits[0]["cause"]
+        assert "vTPM" in hits[0]["cause"]
+        assert "svchost.exe" in hits[0]["detection"]
+        assert hits[0]["repair"] == [
+            "get-tpm-check",
+            "enable-tpm-2",
+            "kir-or-support-mitigation",
+        ]
+        sources = hits[0]["sources"]
+        assert any("kb5132057" in url for url in sources)
+        assert any("kb5132265" in url for url in sources)
+        assert any("kb5132061" in url for url in sources)
+        assert all(url.startswith("https://support.microsoft.com/") or url.startswith("https://learn.microsoft.com/") for url in sources)
+    plan = repairs_for_ids(["post-update-keypregentask-tpm"])
+    assert plan[0] == "get-tpm-check"
+    assert "enable-tpm-2" in plan
+    assert "kir-or-support-mitigation" in plan
+    doc = (ROOT / "docs" / "ERROR_REFERENCE.md").read_text(encoding="utf-8")
+    assert "post-update-keypregentask-tpm" in doc
+    assert "KeyPreGenTask" in doc
+    assert "0x80090010" in doc
+    assert "0x80090030" in doc
+    assert "kb5132057-windows-11-25h2-26h2-update" in doc
+    assert "kb5132265-windows-11-26h1-update" in doc
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "KeyPreGenTask" in readme
+    bugs = (ROOT / "docs" / "MIGRATION_BUGS.md").read_text(encoding="utf-8")
+    assert "KeyPreGenTask" in bugs
+    print("KeyPreGenTask TPM known issue OK")
+
+
+def test_hotpatch_startup_0xc0000428_matches() -> None:
+    samples = (
+        "Windows failed to start. Status: 0xC0000428",
+        "stop error 0xc0000428",
+        "0xC0000428",
+    )
+    for sample in samples:
+        hits = match_catalog(sample)
+        assert hits, sample
+        assert hits[0]["id"] == "stop-0xc0000428", sample
+        assert "KB5144098" in hits[0]["cause"]
+        assert "hotpatch" in hits[0]["cause"].lower()
+        assert "KB5135659" in hits[0]["cause"]
+        assert hits[0]["repair"] == ["install-kb5144098"]
+        assert any(
+            url.startswith("https://support.microsoft.com/") and "kb5144098" in url
+            for url in hits[0]["sources"]
+        )
+    plan = repairs_for_ids(["stop-0xc0000428"])
+    assert plan == ["install-kb5144098"]
+    # This is a Windows startup signature failure, not a Setup compat block.
+    assert classify_setup_failure(1, "0xC0000428") != "compat"
+    doc = (ROOT / "docs" / "ERROR_REFERENCE.md").read_text(encoding="utf-8")
+    assert "stop-0xc0000428" in doc
+    assert "0xC0000428" in doc
+    assert "kb5144098-windows-11-24h2-25h2-26h2-security-update" in doc
+    bugs = (ROOT / "docs" / "MIGRATION_BUGS.md").read_text(encoding="utf-8")
+    assert "0xC0000428" in bugs
+    print("hotpatch 0xC0000428 OK")
+
+
 if __name__ == "__main__":
     test_catalog_is_sourced_and_complete()
     test_classifier_uses_the_catalog()
     test_legacy_bios_setup_error_matches_both_apostrophes()
+    test_keypregentask_tpm_known_issue_matches()
+    test_hotpatch_startup_0xc0000428_matches()
     print("ALL error catalog tests passed")
