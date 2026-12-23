@@ -731,6 +731,66 @@
         "https://support.microsoft.com/en-us/servicing/os/windows/docs/2026/12/kb5143468-legacy-bios-boot-support-removal-from-future-windows-releases",
         "https://learn.microsoft.com/en-us/windows/whats-new/deprecated-features"
       ]
+    },
+    {
+      "id": "post-update-keypregentask-tpm",
+      "patterns": [
+        "KeyPreGenTask",
+        "0x80090010",
+        "0x80090030"
+      ],
+      "cause": "Microsoft known issue added 2026-12-15: after the November 2026 Windows security update KB5132061 (24H2/25H2/26H2) or KB5132059 (26H1) and later updates, some Windows 11 devices without a TPM, or with certain third-party virtual TPM (vTPM) configurations, can show elevated CPU usage, slow startup or sign-in, and unresponsive apps or input. Microsoft has reported this in VDI environments. Windows 11 requires TPM 2.0. This project can upgrade PCs without TPM 2.0 through requirement bypasses; those bypasses do not add a TPM.",
+      "detection": "Task Manager might show high CPU usage by svchost.exe. Event Viewer might report repeated KeyPreGenTask failures with error codes 0x80090010 or 0x80090030. Startup or sign-in can be delayed, and applications or input might stop responding.",
+      "syntax": {
+        "windows-11": "In an elevated PowerShell window: Get-Tpm. If TpmPresent is False and the firmware supports TPM 2.0 (Intel PTT or AMD fTPM), enable TPM 2.0. If TPM 2.0 cannot be enabled immediately, IT administrators on 24H2/25H2/26H2 can contact Microsoft Support for business for a temporary mitigation. 26H1 Microsoft Support pages also document Known Issue Rollback Group Policy KB5132265 261203_15271, and list KB5132057 261203_15272 for Windows 11 24H2, 25H2, and 26H2."
+      },
+      "repair": [
+        "get-tpm-check",
+        "enable-tpm-2",
+        "kir-or-support-mitigation"
+      ],
+      "repair_order": [
+        "Run Get-Tpm in an elevated PowerShell window and read TpmPresent.",
+        "If TpmPresent is False and the PC firmware supports TPM 2.0, enable TPM 2.0 (Intel PTT, AMD fTPM, or a discrete TPM) using Microsoft's Enable TPM 2.0 guidance.",
+        "If TPM 2.0 cannot be enabled immediately on Windows 11 24H2, 25H2, or 26H2, IT administrators can apply a temporary mitigation by contacting Microsoft Support for business, as those KB pages state.",
+        "On Windows 11 26H1, Microsoft documents Known Issue Rollback: install the special Group Policy, set it to Disabled, and restart. Hotpatch devices must uninstall the hotpatch and install the corresponding standard cumulative update before that KIR applies.",
+        "Do not treat LabConfig, MoSetup, or /product server TPM bypasses as a fix for this post-update issue. Those bypasses skip Setup checks; they do not provide a TPM."
+      ],
+      "rollback": "Known Issue Rollback is temporary and disables the change that causes the issue while a supported TPM configuration is restored. After TPM 2.0 is present, the KIR Group Policy is no longer the long-term path. Keep a restore point before firmware TPM changes.",
+      "sources": [
+        "https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132057-windows-11-25h2-26h2-update",
+        "https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132265-windows-11-26h1-update",
+        "https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132061-windows-11-24h2-25h2-26h2-security-update",
+        "https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5132059-windows-11-26h1-security-update",
+        "https://support.microsoft.com/en-us/windows/enable-tpm-2-0-on-your-pc-1fd5a332-360d-4f46-a1e7-ae6b0c90645c",
+        "https://learn.microsoft.com/en-us/powershell/module/trustedplatformmodule/get-tpm",
+        "https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements",
+        "https://learn.microsoft.com/en-us/troubleshoot/windows-client/group-policy/use-group-policy-to-deploy-known-issue-rollback"
+      ]
+    },
+    {
+      "id": "stop-0xc0000428",
+      "patterns": [
+        "0xc0000428"
+      ],
+      "cause": "Microsoft KB5144098 (2026-12-14): on a limited number of devices, Windows might fail to start and display error 0xC0000428 after a restart that follows hotpatch updates released on or after December 8, 2026, such as KB5135659, KB5143587, or KB5143900. Windows cannot verify the signatures of certain hotpatched drivers that load during startup. Microsoft observed the issue only on a limited number of enterprise devices within Microsoft's own environment, with no reports outside that environment. Scope is the enterprise hotpatch track.",
+      "detection": "After installing a December 2026 Windows hotpatch update and restarting, Windows fails to start and displays error 0xC0000428.",
+      "syntax": {
+        "windows-11-hotpatch": "Install out-of-band hotpatch KB5144098 (OS Builds 26300.10191, 26200.10191, and 26100.10191). Microsoft states that this hotpatch installs and takes effect without requiring a restart."
+      },
+      "repair": [
+        "install-kb5144098"
+      ],
+      "repair_order": [
+        "Confirm the PC is on the Windows 11 enterprise hotpatch track and that the failure followed a restart after a hotpatch update released on or after December 8, 2026.",
+        "Install out-of-band hotpatch KB5144098. Microsoft published that update on December 14, 2026 for OS Builds 26300.10191, 26200.10191, and 26100.10191, and states that it installs without requiring a restart.",
+        "Do not treat this status as a missing bootmgr or BCD device path. The Microsoft fix for this December 2026 hotpatch issue is KB5144098, not bcdboot.",
+        "Standard monthly security updates such as KB5132061 are a separate servicing track from hotpatch. Do not change the consumer GA release pins for this hotpatch OOB."
+      ],
+      "rollback": "KB5144098 is the Microsoft fix for this hotpatch startup failure. Keep the previous hotpatch baseline notes. Do not rewrite BCD or convert firmware for this status alone.",
+      "sources": [
+        "https://support.microsoft.com/en-us/servicing/os/hotpatch/windows-11/2026/kb5144098-windows-11-24h2-25h2-26h2-security-update"
+      ]
     }
   ],
   "tools": [

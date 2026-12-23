@@ -88,7 +88,7 @@ Win11MagicUpgrade.exe --cli --openduet-write --disk N          # dry-run, prints
 
 | Situation | What the app does |
 |-----------|-------------------|
-| Unsupported TPM / CPU / Secure Boot | Full bypass stack: LabConfig + MoSetup + HwReqChk + CompatData soften + **media Appraiser neutralize** + `/product server` + `/compat IgnoreWarning` |
+| Unsupported TPM / CPU / Secure Boot | Full bypass stack: LabConfig + MoSetup + HwReqChk + CompatData soften + **media Appraiser neutralize** + `/product server` + `/compat IgnoreWarning`. Bypass does not add a TPM. After November 2026 updates (KB5132061 / KB5132059 and later), a PC with no TPM or certain third-party vTPM can show high `svchost.exe` CPU, slow sign-in, and Event Viewer `KeyPreGenTask` errors `0x80090010` / `0x80090030`. Check with `Get-Tpm`; enable TPM 2.0 if the firmware supports it. Details: [docs/ERROR_REFERENCE.md](docs/ERROR_REFERENCE.md) |
 | ESP / System Reserved full | Cleanup + enlarge (`--cli --srp`) |
 | MBR disk on UEFI (or UEFI-capable CSM) | Auto `mbr2gpt` (no wipe) + bcdboot, unless Secure Boot would reject the new boot manager |
 | Secure Boot on, 2023-signed boot manager, db missing Windows UEFI CA 2023 (or SVN/dbx would reject it) | Refuse the boot-file change and Setup, explain why, keep the current loader (`docs/BOOT_FIRMWARE.md`) |

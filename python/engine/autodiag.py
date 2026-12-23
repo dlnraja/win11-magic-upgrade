@@ -341,7 +341,12 @@ def build_plan(report: Report | None = None) -> Plan:
     )
 
     if not r.tpm_present:
-        warnings.append("No TPM detected - covered by BypassTPMCheck + /product server.")
+        warnings.append(
+            "No TPM detected - covered by BypassTPMCheck + /product server. "
+            "Bypass does not add a TPM. After November 2026 updates KB5132061 or KB5132059 "
+            "and later, watch for high svchost.exe CPU, slow sign-in, and KeyPreGenTask "
+            "0x80090010 / 0x80090030. Run Get-Tpm; enable TPM 2.0 if firmware supports it."
+        )
     if not r.secure_boot:
         warnings.append("Secure Boot off/unavailable - covered by BypassSecureBootCheck.")
 
