@@ -1,15 +1,41 @@
 """Self-update decisions: newer, older, same, offline, bad hash, rollback."""
 from __future__ import annotations
 
+import ctypes
 import sys
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
+if not hasattr(ctypes, "windll"):
+    class _Dll:
+        def __getattr__(self, _name):
+            return self
+
+        def __call__(self, *_a, **_k):
+            return self
+
+    ctypes.windll = _Dll()  # type: ignore[attr-defined]
+
+if "winreg" not in sys.modules:
+    _winreg = types.ModuleType("winreg")
+    _winreg.HKEY_LOCAL_MACHINE = 1
+    _winreg.HKEY_CURRENT_USER = 2
+    _winreg.KEY_READ = 1
+    _winreg.REG_SZ = 1
+    _winreg.OpenKey = lambda *_a, **_k: (_ for _ in ()).throw(OSError("winreg stub"))
+    _winreg.CreateKey = _winreg.OpenKey
+    _winreg.QueryValueEx = lambda *_a, **_k: ("", 1)
+    _winreg.SetValueEx = lambda *_a, **_k: None
+    _winreg.CloseKey = lambda *_a, **_k: None
+    sys.modules["winreg"] = _winreg
+
 from engine.self_update import (  # noqa: E402
     apply_staged,
     bump_level,
+    bundled_pins,
     check_for_update,
     compare_semver,
     decide_update,
@@ -17,12 +43,19 @@ from engine.self_update import (  # noqa: E402
     next_version,
     parse_sha256sums,
     pin_opencore,
+    pin_opencore_fallback,
     pin_win11_floor,
     rollback_installed,
     sha256_bytes,
     should_tag_release,
     signature_acceptable,
     stage_bytes,
+)
+from engine.openduet import (  # noqa: E402
+    OPENCORE_FALLBACK_SHA256,
+    OPENCORE_FALLBACK_VERSION,
+    OPENCORE_SHA256,
+    OPENCORE_VERSION,
 )
 
 
@@ -115,9 +148,20 @@ def test_boot_critical_defers_update() -> None:
 
 
 def test_pins_match_shipped_floor() -> None:
+    oc = bundled_pins().get("opencore") or {}
+    assert oc.get("version") == "1.0.9"
+    assert oc.get("sha256") == "ea38bceaadd1cb15e492b521aa09d1cc26203f700216cba073907aa25302a52b"
+    assert oc.get("fallback_version") == "1.0.8"
+    assert oc.get("fallback_sha256") == "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b"
+    assert OPENCORE_VERSION == oc["version"]
+    assert OPENCORE_SHA256 == oc["sha256"]
+    assert OPENCORE_FALLBACK_VERSION == oc["fallback_version"]
+    assert OPENCORE_FALLBACK_SHA256 == oc["fallback_sha256"]
     version, sha = pin_opencore()
-    assert version == "1.0.8"
-    assert len(sha) == 64
+    assert version == "1.0.9"
+    assert sha == OPENCORE_SHA256
+    fallback = pin_opencore_fallback()
+    assert fallback == ("1.0.8", OPENCORE_FALLBACK_SHA256)
     floor = pin_win11_floor()
     assert floor == ("26H2", 26300, 10253)
 

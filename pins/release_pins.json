@@ -38,7 +38,9 @@
     }
   ],
   "opencore": {
-    "version": "1.0.8",
-    "sha256": "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b"
+    "version": "1.0.9",
+    "sha256": "ea38bceaadd1cb15e492b521aa09d1cc26203f700216cba073907aa25302a52b",
+    "fallback_version": "1.0.8",
+    "fallback_sha256": "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b"
   }
 }

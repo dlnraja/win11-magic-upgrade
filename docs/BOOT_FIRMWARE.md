@@ -130,11 +130,17 @@ The dry-run prints a confirm token (`disk|size|bus|boot=yes|no|part=yes|no`) and
 
 Boot-code splice (from the OpenCore legacy-boot installer, rewritten): MBR keeps the existing partition table (bytes 446–512); the FAT32 boot sector keeps the formatted BPB (87 bytes at offset 3). No BOOTICE and no Rufus.
 
-Pinned archive: **OpenCorePkg 1.0.8** (`OpenCore-1.0.8-RELEASE.zip`, sha256 `2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b`, published 2026-09-27). The 1.0.8 notes that touch this bridge are additive: OpenLegacyBoot detects grub4dos, and `Sample.plist` adds an optional driver key `HideVerbose` (left as shipped). Config written for Windows: `ScanPolicy` 0, `SecureBootModel` Disabled, `Vault` Optional, `HfsPlus.efi` off, `OpenUsbKbDxe.efi` on, `KeySupport` false. `BlessOverride` stays empty because OpenCore already scans `\EFI\Microsoft\Boot\bootmgfw.efi` when `ScanPolicy` is 0 (`ocvalidate` calls that path redundant). `MAGIC_OPENDUET_BLESS` can add a different loader path.
+Pinned archive: **OpenCorePkg 1.0.9** (`OpenCore-1.0.9-RELEASE.zip`, sha256 `ea38bceaadd1cb15e492b521aa09d1cc26203f700216cba073907aa25302a52b`, published 2026-12-31). Source: [OpenCorePkg 1.0.9](https://github.com/acidanthera/OpenCorePkg/releases/tag/1.0.9). The SHA-256 was computed from the downloaded official RELEASE asset and matches the GitHub release digest. If that download or hash check fails, the tool falls back to the previous pin **OpenCorePkg 1.0.8** (`OpenCore-1.0.8-RELEASE.zip`, sha256 `2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b`, published 2026-09-27).
+
+The 1.0.9 notes that touch this bridge are binary fixes, not new Windows config keys:
+- Fixed booter patch compatibility with modern UEFI firmware supporting W^X.
+- Fixed potential incorrect memory map size with `RebuildAppleMemoryMap` enabled, and with `SyncRuntimePermissions` enabled.
+
+`Sample.plist` still ships both of those quirks as `false`. This Windows bridge leaves the shipped Booter quirks unchanged. Other 1.0.9 sample changes (`DeviceColors`, `UEFI.AppleInput.SimpleTextInputEx` = `Disabled`, NVRAM `background-color`, optional `apfs_aligned.efi`) stay as shipped. LegacyBoot `boot0`, `boot1f32`, and `bootX64` are byte-identical to 1.0.8. Config written for Windows: `ScanPolicy` 0, `SecureBootModel` Disabled, `Vault` Optional, `HfsPlus.efi` off, `OpenUsbKbDxe.efi` on, `KeySupport` false. `BlessOverride` stays empty because OpenCore already scans `\EFI\Microsoft\Boot\bootmgfw.efi` when `ScanPolicy` is 0 (`ocvalidate` calls that path redundant). `MAGIC_OPENDUET_BLESS` can add a different loader path.
 
 Background for the legacy-BIOS technique (rewritten here, not copied): <https://chainesteve.be/ajouter-uefi-pc-bios-legacy-opendued-opencore/>.
 
-`ocvalidate.linux` from the 1.0.8 archive was run on this config (empty `BlessOverride`, and a non-Windows bless path). Both returned “No issues found”. A Windows `bootmgfw.efi` bless is the one case treated as acceptable when it is the only issue.
+`ocvalidate.linux` from the 1.0.9 archive was run on this config (empty `BlessOverride`, a non-Windows bless path, and a Windows `bootmgfw.efi` bless). All three returned “No issues found”. A Windows `bootmgfw.efi` bless remains acceptable when it is the only reported issue.
 
 ## Drive map
 

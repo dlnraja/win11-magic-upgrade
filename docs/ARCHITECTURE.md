@@ -25,7 +25,7 @@ python/gui_panel.py                Checkbox options → MAGIC_* env (persisted)
               ├── bootmgr.py       PE bitness + bcdboot / hybrid handoff
               ├── firmware_matrix.py  UEFI/BIOS/CSM/bitness/partition decision
               ├── hybrid_uefi.py   CSMWrap IA32 → SeaBIOS → BIOS bootmgr
-              ├── openduet.py      Optional OpenCore 1.0.8 OpenDuet stick (no disk write unless confirmed)
+              ├── openduet.py      Optional OpenCore 1.0.9 OpenDuet stick (fallback 1.0.8; no disk write unless confirmed)
               ├── rawdisk.py       512-byte sector splice for the OpenDuet boot code
               ├── mbrgpt.py        mbr2gpt.exe + diskpart
               ├── win11_release.py Release-health + download-page target (floor if offline)
@@ -64,7 +64,7 @@ Legacy PowerShell under `src/` is reference only — **not** used at runtime.
    `media_offers` chain step (DVD Player) after Win10 hop. See `docs/LEGACY_OS.md`.  
    After failed Setup: `setup_recovery` parses Panther codes (0xC1900101-*) and remediates.  
 5. If the system disk is MBR **and** the firmware matrix says the PC can boot UEFI afterwards, and `mbr2gpt` exists → convert (no wipe) → reboot resume. Legacy-only BIOS keeps MBR. `MAGIC_KEEP_LEGACY=1` skips conversion; `MAGIC_FORCE_MBR2GPT=1` allows it.  
-6. Boot Manager / hybrid IA32 path when firmware bitness requires it (Secure Boot OFF checklist). 64-bit firmware with a 32-bit OS uses `bootx64.efi` media, not `bootia32.efi`. Optional OpenDuet/OpenCore 1.0.8 stick for legacy-only BIOS (`docs/BOOT_FIRMWARE.md`).  
+6. Boot Manager / hybrid IA32 path when firmware bitness requires it (Secure Boot OFF checklist). 64-bit firmware with a 32-bit OS uses `bootx64.efi` media, not `bootia32.efi`. Optional OpenDuet/OpenCore 1.0.9 stick for legacy-only BIOS, with a 1.0.8 fallback if that archive cannot be verified (`docs/BOOT_FIRMWARE.md`).  
 7. Strict ISO verify (family/arch/min_build/setupprep) then the detected Win11 feature update → `setupprep` + `/product server`. Target comes from Microsoft release health (version label, not raw build). The default cumulative is the latest B/OOB revision (floor 26H2 / 26300.10253, KB5143899, 2026-12-11). December B 26300.10248 (KB5135566) and the December 10 security OOB 26300.10251 (KB5143579) are superseded by that revision. November 2026 D previews (26H2/25H2 26300/26200.10075, KB5132057; 26H1 28000.3620, KB5132265) stay recognized and are behind the floor, so they are not the target and not a NO-GO. 23H2 is end of updates for every edition (last build 22631.7714) and is planned as an in-place hop to that floor. Same build + older cumulative → `UsoClient`, not a second ISO. Before UEFI boot files change, the Secure Boot db/dbx/SVN gate can refuse the write and leave the current boot manager.  
    See `docs/BOOT_FIRMWARE.md` and `docs/RESEARCH_FORUMS.md`.  
 

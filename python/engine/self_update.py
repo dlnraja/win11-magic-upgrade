@@ -323,6 +323,16 @@ def pin_opencore() -> tuple[str, str] | None:
     return None
 
 
+def pin_opencore_fallback() -> tuple[str, str] | None:
+    """Previous OpenCore pin, used when the current archive cannot be verified."""
+    oc = (load_pins().get("opencore") or {})
+    version = str(oc.get("fallback_version") or "")
+    sha = str(oc.get("fallback_sha256") or "").lower()
+    if version and re.fullmatch(r"[0-9a-f]{64}", sha):
+        return version, sha
+    return None
+
+
 def pin_win11_floor() -> tuple[str, int, int] | None:
     floor = (load_pins().get("win11_floor") or {})
     try:

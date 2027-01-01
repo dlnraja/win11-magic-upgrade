@@ -10,9 +10,12 @@ because the default scan already finds it. The Windows config therefore leaves
 BlessOverride empty. A non-standard loader path (the article used a Linux grub
 path) is written into BlessOverride and does pass ocvalidate.
 
-Pinned to OpenCorePkg 1.0.8. Its changelog adds grub4dos detection in
-OpenLegacyBoot and an optional driver key HideVerbose. Neither changes the
-Windows bridge keys. ocvalidate from that archive accepted this config.
+Pinned to OpenCorePkg 1.0.9 (RELEASE zip published 2026-12-31). If that
+download or SHA-256 check fails, the tool falls back to the previous pin
+1.0.8. The 1.0.9 notes that touch this bridge are binary fixes (W^X booter
+patches; memory-map size when RebuildAppleMemoryMap or SyncRuntimePermissions
+is on). Sample.plist quirk defaults for those two keys stay false. ocvalidate
+from the 1.0.9 archive accepted this Windows config.
 
 The stick has to stay plugged in; firmware has no UEFI of its own.
 Nothing is written to a disk unless the caller passes a confirm token that
@@ -38,17 +41,22 @@ from typing import Callable
 
 from .logutil import STATE_DIR, log
 
-OPENCORE_VERSION = "1.0.8"
+OPENCORE_VERSION = "1.0.9"
 OPENCORE_ZIP_NAME = f"OpenCore-{OPENCORE_VERSION}-RELEASE.zip"
 OPENCORE_URL = (
     "https://github.com/acidanthera/OpenCorePkg/releases/download/"
     f"{OPENCORE_VERSION}/{OPENCORE_ZIP_NAME}"
 )
-# sha256 of the official 1.0.8 RELEASE asset (2026-09-27).
-OPENCORE_SHA256 = "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b"
+# sha256 of the official 1.0.9 RELEASE asset (2026-12-31), hashed after download.
+OPENCORE_SHA256 = "ea38bceaadd1cb15e492b521aa09d1cc26203f700216cba073907aa25302a52b"
+# Previous pin. Used only when the 1.0.9 download or hash check fails.
+OPENCORE_FALLBACK_VERSION = "1.0.8"
+OPENCORE_FALLBACK_SHA256 = "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b"
 OPENCORE_NEWER_NOTE = (
-    "Checked against the 1.0.8 changelog and ocvalidate: OpenLegacyBoot only "
-    "adds grub4dos detection, and Sample.plist adds optional HideVerbose."
+    "Checked against the 1.0.9 changelog and ocvalidate: W^X booter-patch "
+    "compatibility and memory-map size fixes apply in the OpenCore binary. "
+    "Sample.plist keeps RebuildAppleMemoryMap and SyncRuntimePermissions false. "
+    "If 1.0.9 cannot be fetched or hashed, the tool uses OpenCorePkg 1.0.8."
 )
 WINDOWS_LOADER = r"\EFI\Microsoft\Boot\bootmgfw.efi"
 USER_AGENT = "Win11MagicUpgrade/1.55 (openduet; +https://github.com/dlnraja/win11-magic-upgrade)"
@@ -523,6 +531,13 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _opencore_url(version: str) -> str:
+    return (
+        "https://github.com/acidanthera/OpenCorePkg/releases/download/"
+        f"{version}/OpenCore-{version}-RELEASE.zip"
+    )
+
+
 def _opencore_identity() -> tuple[str, str, str]:
     version, sha = OPENCORE_VERSION, OPENCORE_SHA256
     try:
@@ -533,36 +548,68 @@ def _opencore_identity() -> tuple[str, str, str]:
             version, sha = pin
     except Exception:
         pass
-    url = (
-        "https://github.com/acidanthera/OpenCorePkg/releases/download/"
-        f"{version}/OpenCore-{version}-RELEASE.zip"
-    )
-    return version, sha, url
+    return version, sha, _opencore_url(version)
 
 
-def ensure_opencore_zip(cache_dir: Path | None = None) -> Path:
-    cache_dir = cache_dir or (STATE_DIR / "openduet")
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    version, expected, url = _opencore_identity()
+def _opencore_fallback_identity() -> tuple[str, str, str]:
+    version, sha = OPENCORE_FALLBACK_VERSION, OPENCORE_FALLBACK_SHA256
+    try:
+        from .self_update import pin_opencore_fallback
+
+        pin = pin_opencore_fallback()
+        if pin:
+            version, sha = pin
+    except Exception:
+        pass
+    return version, sha, _opencore_url(version)
+
+
+def _cached_or_download_opencore(
+    cache_dir: Path,
+    version: str,
+    expected: str,
+    url: str,
+) -> Path:
     dest = cache_dir / f"OpenCore-{version}-RELEASE.zip"
     if dest.is_file() and _sha256(dest) == expected:
         return dest
     log(f"Downloading OpenCorePkg {version} RELEASE (pinned)...", "STEP")
     from .segment_download import download_image, make_ui_callback
 
-    try:
-        download_image(
-            url,
-            dest,
-            expected_sha256=expected,
-            on_progress=make_ui_callback(dest.name),
-            log=log,
-            label=dest.name,
-        )
-    except RuntimeError as exc:
-        raise OpenDuetError(str(exc)) from exc
+    download_image(
+        url,
+        dest,
+        expected_sha256=expected,
+        on_progress=make_ui_callback(dest.name),
+        log=log,
+        label=dest.name,
+    )
     log(f"OpenCore {version} cached ({dest.stat().st_size} bytes)", "OK")
     return dest
+
+
+def ensure_opencore_zip(cache_dir: Path | None = None) -> Path:
+    cache_dir = cache_dir or (STATE_DIR / "openduet")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    version, expected, url = _opencore_identity()
+    try:
+        return _cached_or_download_opencore(cache_dir, version, expected, url)
+    except Exception as primary_exc:
+        fb_version, fb_sha, fb_url = _opencore_fallback_identity()
+        if fb_version == version:
+            raise OpenDuetError(str(primary_exc)) from primary_exc
+        log(
+            f"OpenCorePkg {version} download or SHA-256 check failed ({primary_exc}). "
+            f"Falling back to pinned {fb_version}.",
+            "WARN",
+        )
+        try:
+            return _cached_or_download_opencore(cache_dir, fb_version, fb_sha, fb_url)
+        except Exception as fallback_exc:
+            raise OpenDuetError(
+                f"OpenCorePkg {version} failed ({primary_exc}); "
+                f"fallback {fb_version} also failed ({fallback_exc})"
+            ) from fallback_exc
 
 
 def _ocvalidate_binary(dest: Path) -> Path | None:
@@ -728,7 +775,7 @@ def write_openduet_disk(
     plan = [
         f"target disk {target.number} ({target.bus}, {target.size_bytes} bytes, boot={target.boot_disk})",
         "refuse if this number is the system disk",
-        "stage OpenCore " + OPENCORE_VERSION + " files and run ocvalidate",
+        "stage OpenCore " + OPENCORE_VERSION + " files (fallback " + OPENCORE_FALLBACK_VERSION + ") and run ocvalidate",
     ]
     if partition:
         plan.append("DISKPART clean + GPT + FAT32 (erases this disk only)")
