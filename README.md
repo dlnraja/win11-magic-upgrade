@@ -58,7 +58,7 @@ Secondary GUI buttons (Diagnose / Patch / …) are optional only — One-Click a
 | Latest Win11 | Release-health page picks the newest in-place feature update (26H2 over 26H1). Default target is 26H2 26300.10253 (KB5143899, 2026-12-11 OOB). December B 26300.10248 and security OOB 26300.10251 are superseded. November 2026 D previews stay recognized and are behind that floor. 23H2 is end of updates. Cumulative via `UsoClient` |
 | MBR→GPT | `mbr2gpt` without wipe only when the PC can boot UEFI afterwards. Legacy-only BIOS keeps MBR. Required for post-26H2 Windows 11 on UEFI-capable CSM PCs (KB5143468 / KB5142933) |
 | ESP / SRP | Cleanup + enlarge (~512 MB) — idempotent, resume-safe |
-| Boot 32/64 | PE detect; bcdboot repair; **hybrid CSMWrap** for IA32-only UEFI; optional **OpenDuet** stick for legacy-only BIOS. Future Windows 11 releases after 26H2 need that UEFI bridge when the firmware has no native UEFI |
+| Boot 32/64 | PE detect; bcdboot repair; **hybrid CSMWrap** for IA32-only UEFI; optional **OpenDuet** stick for legacy-only BIOS (OpenCorePkg 1.0.9, fallback 1.0.8). Future Windows 11 releases after 26H2 need that UEFI bridge when the firmware has no native UEFI |
 | Stability | Resume-safe `$WINDOWS.~BT`, no reboot loops, timeouts, atomic state |
 | Logs | Panther-style `setupact` / `setuperr` + Desktop `MigrationReport` + `SupportGuide` |
 | Blocker apps | Soft-uninstall Acronis/EaseUS/Macrium/LGS/VPN… before Setup; **winget restore** compatible versions after (LGS→G HUB) |

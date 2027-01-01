@@ -57,7 +57,10 @@ from engine.firmware_matrix import (  # noqa: E402
     media_boot_file,
 )
 from engine.openduet import (  # noqa: E402
+    OPENCORE_FALLBACK_VERSION,
+    OPENCORE_VERSION,
     DiskWriteRefused,
+    OpenDuetError,
     TargetDisk,
     apply_windows_bridge_config,
     authorize_write,
@@ -65,6 +68,7 @@ from engine.openduet import (  # noqa: E402
     confirm_token,
     describe_target,
     diskpart_create_gpt_fat32,
+    ensure_opencore_zip,
     install_boot_code_files,
     ocvalidate_acceptable,
     parse_list_disk,
@@ -552,6 +556,85 @@ def test_stage_tree_leaves_windows_bless_empty():
         readme = (dest / "OPENDUET-README.txt").read_text(encoding="utf-8")
         assert "chainesteve.be" in readme
         assert "ajouter-uefi-pc-bios-legacy" in readme
+        assert OPENCORE_VERSION in readme
+        assert OPENCORE_FALLBACK_VERSION in readme
+
+
+def test_opencore_download_falls_back_to_108():
+    import engine.openduet as openduet
+    import engine.segment_download as segment_download
+
+    calls: list[str] = []
+
+    def fake_download(url, dest, expected_sha256=None, **_kwargs):
+        calls.append(str(url))
+        path = Path(dest)
+        if "1.0.9" in str(url):
+            raise RuntimeError("SHA-256 mismatch after 3 downloads")
+        path.write_bytes(b"fallback-zip")
+        return path
+
+    original_download = segment_download.download_image
+    original_primary = openduet._opencore_identity
+    original_fallback = openduet._opencore_fallback_identity
+    segment_download.download_image = fake_download  # type: ignore[assignment]
+    openduet._opencore_identity = lambda: (  # type: ignore[assignment]
+        "1.0.9",
+        "ea38bceaadd1cb15e492b521aa09d1cc26203f700216cba073907aa25302a52b",
+        "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.9/OpenCore-1.0.9-RELEASE.zip",
+    )
+    openduet._opencore_fallback_identity = lambda: (  # type: ignore[assignment]
+        "1.0.8",
+        "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b",
+        "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.8/OpenCore-1.0.8-RELEASE.zip",
+    )
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            got = ensure_opencore_zip(Path(td))
+            assert got.name == f"OpenCore-{OPENCORE_FALLBACK_VERSION}-RELEASE.zip"
+            assert got.read_bytes() == b"fallback-zip"
+        assert any("1.0.9" in url for url in calls)
+        assert any("1.0.8" in url for url in calls)
+    finally:
+        segment_download.download_image = original_download
+        openduet._opencore_identity = original_primary
+        openduet._opencore_fallback_identity = original_fallback
+
+
+def test_opencore_download_raises_when_fallback_also_fails():
+    import engine.openduet as openduet
+    import engine.segment_download as segment_download
+
+    def fake_download(url, dest, expected_sha256=None, **_kwargs):
+        raise RuntimeError(f"unavailable {url}")
+
+    original_download = segment_download.download_image
+    original_primary = openduet._opencore_identity
+    original_fallback = openduet._opencore_fallback_identity
+    segment_download.download_image = fake_download  # type: ignore[assignment]
+    openduet._opencore_identity = lambda: (  # type: ignore[assignment]
+        "1.0.9",
+        "ea38bceaadd1cb15e492b521aa09d1cc26203f700216cba073907aa25302a52b",
+        "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.9/OpenCore-1.0.9-RELEASE.zip",
+    )
+    openduet._opencore_fallback_identity = lambda: (  # type: ignore[assignment]
+        "1.0.8",
+        "2011e8b7216ecb2645d97ea710df965947edd406846e92050b9bc4190be6d27b",
+        "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.8/OpenCore-1.0.8-RELEASE.zip",
+    )
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            try:
+                ensure_opencore_zip(Path(td))
+                raise AssertionError("both OpenCore downloads should fail")
+            except OpenDuetError as exc:
+                text = str(exc)
+                assert "1.0.9" in text
+                assert "1.0.8" in text
+    finally:
+        segment_download.download_image = original_download
+        openduet._opencore_identity = original_primary
+        openduet._opencore_fallback_identity = original_fallback
 
 
 class _R:
@@ -741,6 +824,8 @@ if __name__ == "__main__":
     test_openduet_config_and_sectors()
     test_authorize_write_refusals()
     test_stage_tree_leaves_windows_bless_empty()
+    test_opencore_download_falls_back_to_108()
+    test_opencore_download_raises_when_fallback_also_fails()
     test_chain_firmware_and_latest_label()
     test_help_and_unattended_ci()
     print("OK test_v154_latest_and_firmware")
